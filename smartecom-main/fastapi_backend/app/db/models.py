@@ -64,6 +64,26 @@ class User(Base):
         nullable=False,
     )
 
+    # --------------------------------------------------------
+    # Cart relationship
+    # --------------------------------------------------------
+
+    cart_items = relationship(
+        "Cart",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+
+    # --------------------------------------------------------
+    # Order relationship
+    # --------------------------------------------------------
+
+    orders = relationship(
+        "Order",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+
 
 # ============================================================
 # PRODUCT
@@ -88,6 +108,12 @@ class Product(Base):
         nullable=True,
     )
 
+    category = Column(
+        String(100),
+        nullable=False,
+        index=True,
+    )
+
     price = Column(
         DECIMAL(10, 2),
         nullable=False,
@@ -99,12 +125,31 @@ class Product(Base):
         nullable=False,
     )
 
+    popularity = Column(
+        Integer,
+        default=0,
+        nullable=False,
+    )
+
     images = Column(
         JSON,
         nullable=True,
     )
 
-    # Relationship with order items
+    # --------------------------------------------------------
+    # Cart relationship
+    # --------------------------------------------------------
+
+    cart_items = relationship(
+        "Cart",
+        back_populates="product",
+        cascade="all, delete-orphan",
+    )
+
+    # --------------------------------------------------------
+    # Order item relationship
+    # --------------------------------------------------------
+
     order_items = relationship(
         "OrderItem",
         back_populates="product",
@@ -128,12 +173,14 @@ class Cart(Base):
         Integer,
         ForeignKey("users.id"),
         nullable=False,
+        index=True,
     )
 
     product_id = Column(
         Integer,
         ForeignKey("products.id"),
         nullable=False,
+        index=True,
     )
 
     quantity = Column(
@@ -141,6 +188,28 @@ class Cart(Base):
         default=1,
         nullable=False,
     )
+
+    # --------------------------------------------------------
+    # User relationship
+    # --------------------------------------------------------
+
+    user = relationship(
+        "User",
+        back_populates="cart_items",
+    )
+
+    # --------------------------------------------------------
+    # Product relationship
+    # --------------------------------------------------------
+
+    product = relationship(
+        "Product",
+        back_populates="cart_items",
+    )
+
+    # --------------------------------------------------------
+    # Prevent duplicate product for same user
+    # --------------------------------------------------------
 
     __table_args__ = (
         UniqueConstraint(
@@ -195,7 +264,7 @@ class Order(Base):
 
     user = relationship(
         "User",
-        backref="orders",
+        back_populates="orders",
     )
 
     # --------------------------------------------------------

@@ -5,6 +5,9 @@ function Products() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("All");
+  const [addingId, setAddingId] = useState(null);
 
   useEffect(() => {
     const loadProducts = async () => {
@@ -21,10 +24,10 @@ function Products() {
 
         if (Array.isArray(data)) {
           setProducts(data);
-        } else if (data.products) {
+        } else if (data?.products) {
           setProducts(data.products);
         } else {
-          setMessage(data.detail || "Unable to load products.");
+          setMessage(data?.detail || "Unable to load products.");
         }
       } catch (error) {
         console.error("Product error:", error);
@@ -37,92 +40,320 @@ function Products() {
     loadProducts();
   }, []);
 
+  const addToCart = async (product) => {
+    const token = localStorage.getItem("access_token");
+
+    if (!token) {
+      alert("Please login first.");
+      return;
+    }
+
+    if (product.stock <= 0) {
+      alert("This product is out of stock.");
+      return;
+    }
+
+    try {
+      setAddingId(product.id);
+
+      const data = await api.addToCart(
+        product.id,
+        1,
+        token
+      );
+
+      console.log("Cart response:", data);
+
+      if (data?.detail && data.detail.toLowerCase().includes("error")) {
+        alert(data.detail);
+      } else {
+        alert(`${product.name} added to cart! 🛒`);
+      }
+    } catch (error) {
+      console.error("Cart error:", error);
+      alert("Unable to add product to cart.");
+    } finally {
+      setAddingId(null);
+    }
+  };
+
   if (loading) {
-    return <p className="loading">Loading products...</p>;
+    return (
+      <section className="products-page">
+        <div className="products-loading">
+          <div className="loader"></div>
+          <p>Loading products...</p>
+        </div>
+      </section>
+    );
   }
 
   if (message) {
-    return <p className="message">{message}</p>;
+    return (
+      <section className="products-page">
+        <div className="products-message">
+          <h3>⚠️ {message}</h3>
+        </div>
+      </section>
+    );
   }
 
+  const categories = [
+    "All",
+    ...new Set(
+      products
+        .map((product) => product.category)
+        .filter(Boolean)
+    ),
+  ];
+
+  const filteredProducts = products.filter((product) => {
+    const matchesSearch =
+      product.name
+        ?.toLowerCase()
+        .includes(search.toLowerCase()) ||
+      product.description
+        ?.toLowerCase()
+        .includes(search.toLowerCase());
+
+    const matchesCategory =
+      category === "All" ||
+      product.category === category;
+
+    return matchesSearch && matchesCategory;
+  });
+
   return (
-    <section className="products-section">
-      <h2>Our Products</h2>
+    <section className="products-page">
 
-      {products.length === 0 ? (
-        <p className="message">No products available.</p>
+      {/* ================= HEADER ================= */}
+
+      <div className="products-header">
+
+        <div>
+          <span className="products-label">
+            SMART E-COMMERCE
+          </span>
+
+          <h2>Our Products</h2>
+
+          <p>
+            Discover the latest products at the best prices.
+          </p>
+        </div>
+
+        <div className="products-count">
+          <strong>{filteredProducts.length}</strong>
+          <span>Products</span>
+        </div>
+
+      </div>
+
+      {/* ================= SEARCH + FILTER ================= */}
+
+      <div className="product-toolbar">
+
+        <div className="search-box">
+          <span>🔍</span>
+
+          <input
+            type="text"
+            placeholder="Search for products..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+
+        <div className="category-filter">
+
+          <label>Category</label>
+
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            {categories.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+
+        </div>
+
+      </div>
+
+      {/* ================= PRODUCTS ================= */}
+
+      {filteredProducts.length === 0 ? (
+
+        <div className="empty-products">
+          <div className="empty-icon">🛍️</div>
+
+          <h3>No products found</h3>
+
+          <p>
+            Try searching with another product name or category.
+          </p>
+        </div>
+
       ) : (
+
         <div className="products-grid">
-          {products.map((product) => (
-            <div className="product-card" key={product.id}>
-              
-              <div className="product-image">
-                {product.images ? (
-                  <img
-                    src={
-                      Array.isArray(product.images)
-                        ? product.images[0]
-                        : product.images
-                    }
-                    alt={product.name}
-                  />
-                ) : (
-                  <span>No Image</span>
-                )}
-              </div>
 
-              <div className="product-info">
-                <h3>{product.name}</h3>
+          {filteredProducts.map((product) => {
 
-                <p className="description">
-                  {product.description || "No description available"}
-                </p>
+            const image =
+              Array.isArray(product.images)
+                ? product.images[0]
+                : product.images;
 
-                <p className="price">
-                  ₹{product.price}
-                </p>
+            const stock = Number(product.stock || 0);
 
-                <p className="stock">
-                  Stock: {product.stock}
-                </p>
-
-                <button
-    onClick={async () => {
-        const token = localStorage.getItem("access_token");
-
-        if (!token) {
-            alert("Please login first.");
-            return;
-        }
-
-        try {
-            const data = await api.addToCart(
-                product.id,
-                1,
-                token
+            const popularity = Number(
+              product.popularity || 0
             );
 
-            console.log("Cart response:", data);
+            return (
+              <article
+                className="product-card"
+                key={product.id}
+              >
 
-            if (data.detail) {
-                alert(data.detail);
-            } else {
-                alert("Product added to cart! ✅");
-            }
-        } catch (error) {
-            console.error("Cart error:", error);
-            alert("Unable to add product to cart.");
-        }
-    }}
->
-    Add to Cart
-</button>
-              </div>
+                {/* IMAGE */}
 
-            </div>
-          ))}
+                <div className="product-image-container">
+
+                  {product.category && (
+                    <span className="category-badge">
+                      {product.category}
+                    </span>
+                  )}
+
+                  {stock <= 0 && (
+                    <span className="out-stock-badge">
+                      OUT OF STOCK
+                    </span>
+                  )}
+
+                  {image ? (
+                    <img
+                      src={image}
+                      alt={product.name}
+                      className="product-image"
+                    />
+                  ) : (
+                    <div className="no-image">
+                      <span>🛍️</span>
+                      <p>No Image</p>
+                    </div>
+                  )}
+
+                </div>
+
+                {/* PRODUCT DETAILS */}
+
+                <div className="product-info">
+
+                  <h3
+                    className="product-name"
+                    title={product.name}
+                  >
+                    {product.name}
+                  </h3>
+
+                  <p className="description">
+                    {product.description ||
+                      "Quality product available at the best price."}
+                  </p>
+
+                  {/* RATING */}
+
+                  <div className="product-rating">
+
+                    <span className="rating-box">
+                      ⭐{" "}
+                      {popularity > 0
+                        ? popularity
+                        : "4.5"}
+                    </span>
+
+                    <span className="rating-text">
+                      Popular choice
+                    </span>
+
+                  </div>
+
+                  {/* PRICE */}
+
+                  <div className="price-row">
+
+                    <span className="price">
+                      ₹{Number(product.price).toLocaleString("en-IN")}
+                    </span>
+
+                  </div>
+
+                  {/* STOCK */}
+
+                  <div className="stock-row">
+
+                    <span
+                      className={
+                        stock > 0
+                          ? "stock available"
+                          : "stock unavailable"
+                      }
+                    >
+                      {stock > 0
+                        ? `✓ In Stock`
+                        : `✕ Out of Stock`}
+                    </span>
+
+                    {stock > 0 && (
+                      <span className="stock-number">
+                        {stock} available
+                      </span>
+                    )}
+
+                  </div>
+
+                  {/* ADD TO CART */}
+
+                  <button
+                    className="add-cart-button"
+                    disabled={
+                      stock <= 0 ||
+                      addingId === product.id
+                    }
+                    onClick={() => addToCart(product)}
+                  >
+
+                    {addingId === product.id ? (
+                      <>
+                        <span className="button-spinner"></span>
+                        Adding...
+                      </>
+                    ) : stock <= 0 ? (
+                      "Out of Stock"
+                    ) : (
+                      <>
+                        🛒 Add to Cart
+                      </>
+                    )}
+
+                  </button>
+
+                </div>
+
+              </article>
+            );
+          })}
+
         </div>
+
       )}
+
     </section>
   );
 }

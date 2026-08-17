@@ -1,0 +1,122 @@
+[
+  {
+    "id": 1,
+    "title": "Smartphone Pro Max 5G",
+    "description": "The latest smartphone featuring a stunning 6.7-inch OLED display, a powerful octa-core processor, and an advanced triple-camera system.",
+    "price": 899.99,
+    "discountPercentage": 10.5,
+    "category": "Electronics",
+    "brand": "TechBrand",
+    "stock": 45,
+    "image": "https://images.unsplash.com/photo-1598327105666-5b89351cb315?w=500&q=80",
+    "rating": {
+      "rate": 4.8,
+      "count": 342
+    }
+  },
+  {
+    "id": 2,
+    "title": "Wireless Active Noise Cancelling Headphones",
+    "description": "Experience pure sound with these over-ear wireless headphones. Features 30 hours of battery life and deep bass technology.",
+    "price": 199.50,
+    "discountPercentage": 15.0,
+    "category": "Electronics",
+    "brand": "AudioTech",
+    "stock": 120,
+    "image": "https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?w=500&q=80",
+    "rating": {
+      "rate": 4.5,
+      "count": 856
+    }
+  },
+  {
+    "id": 3,
+    "title": "Men's Casual Slim Fit T-Shirt",
+    "description": "Comfortable and breathable cotton t-shirt for everyday wear. Available in multiple colors.",
+    "price": 19.99,
+    "discountPercentage": 0,
+    "category": "Clothing",
+    "brand": "StyleCo",
+    "stock": 250,
+    "image": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=500&q=80",
+    "rating": {
+      "rate": 4.2,
+      "count": 145
+    }
+  },
+  {
+    "id": 4,
+    "title": "Women's Running Shoes",
+    "description": "Lightweight and flexible running shoes designed for maximum comfort during workouts or casual walks.",
+    "price": 75.00,
+    "discountPercentage": 20.0,
+    "category": "Footwear",
+    "brand": "RunFast",
+    "stock": 80,
+    "image": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&q=80",
+    "rating": {
+      "rate": 4.6,
+      "count": 210
+    }
+  },
+  {
+    "id": 5,
+    "title": "Smart LED TV 55-inch 4K UHD",
+    "description": "Bring the cinema home with this 55-inch 4K Ultra HD Smart TV. Includes built-in streaming apps and voice control.",
+    "price": 450.00,
+    "discountPercentage": 5.0,
+    "category": "Home Appliances",
+    "brand": "Vision",
+    "stock": 30,
+    "image": "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?w=500&q=80",
+    "rating": {
+      "rate": 4.7,
+      "count": 512
+    }
+  },
+  {
+    "id": 6,
+    "title": "Stainless Steel Water Bottle",
+    "description": "Vacuum insulated water bottle that keeps drinks cold for 24 hours and hot for 12 hours. BPA free.",
+    "price": 24.99,
+    "discountPercentage": 0,
+    "category": "Sports & Outdoors",
+    "brand": "HydroGear",
+    "stock": 500,
+    "image": "https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=500&q=80",
+    "rating": {
+      "rate": 4.9,
+      "count": 1205
+    }
+  },
+  {
+    "id": 7,
+    "title": "Ergonomic Office Chair",
+    "description": "High-back mesh office chair with adjustable lumbar support and armrests for long hours of comfortable working.",
+    "price": 149.99,
+    "discountPercentage": 10.0,
+    "category": "Furniture",
+    "brand": "WorkSpace",
+    "stock": 65,
+    "image": "https://images.unsplash.com/photo-1505843490538-5133c6c7d0e1?w=500&q=80",
+    "rating": {
+      "rate": 4.4,
+      "count": 310
+    }
+  },
+  {
+    "id": 8,
+    "title": "Professional Blender",
+    "description": "1200W high-speed blender perfect for smoothies, soups, and crushing ice. Includes a 64oz pitcher.",
+    "price": 89.99,
+    "discountPercentage": 25.0,
+    "category": "Kitchen",
+    "brand": "BlendIt",
+    "stock": 90,
+    "image": "https://images.unsplash.com/photo-1585237832620-80a56bd31a98?w=500&q=80",
+    "rating": {
+      "rate": 4.6,
+      "count": 480
+    }
+  }
+]

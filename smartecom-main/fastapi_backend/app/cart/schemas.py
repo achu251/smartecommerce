@@ -1,33 +1,57 @@
 from decimal import Decimal
-from typing import Optional
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, Field
 
 
-class CartCreate(BaseModel):
+# ============================================================
+# ADD TO CART
+# ============================================================
+
+class CartAddRequest(BaseModel):
     product_id: int
-    quantity: int = 1
+    quantity: int = Field(default=1, ge=1)
 
 
-class CartUpdate(BaseModel):
-    quantity: int
+# ============================================================
+# UPDATE CART
+# ============================================================
+
+class CartUpdateRequest(BaseModel):
+    cart_id: int
+    quantity: int = Field(ge=1)
 
 
-class ProductInCart(BaseModel):
+# ============================================================
+# REMOVE FROM CART
+# ============================================================
+
+class CartRemoveRequest(BaseModel):
+    cart_id: int
+
+
+# ============================================================
+# CART ITEM RESPONSE
+# ============================================================
+
+class CartItemResponse(BaseModel):
     id: int
-    name: str
-    description: Optional[str] = None
+    product_id: int
+    product_name: str
     price: Decimal
-    stock: int
-    images: Optional[list] = None
+    quantity: int
+    item_total: Decimal
+    image: str | None = None
 
-    model_config = ConfigDict(
-        from_attributes=True
-    )
 
+# ============================================================
+# CART RESPONSE
+# ============================================================
 
 class CartResponse(BaseModel):
-    id: int
-    product_id: int
-    quantity: int
-    product: ProductInCart
+    items: list[CartItemResponse]
+
+    total_items: int
+    cart_total: Decimal
+
+    tax: Decimal
+    grand_total: Decimal

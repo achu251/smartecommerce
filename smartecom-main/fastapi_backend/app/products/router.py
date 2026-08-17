@@ -1,55 +1,167 @@
-from fastapi import (
-    APIRouter,
-    Depends,
-    HTTPException,
-    status,
-)
+from typing import Optional
 
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
 from app.db.models import Product
-
-from app.auth.router import require_role
-from app.auth.roles import UserRole
-
 from app.products.schemas import (
     ProductCreate,
-    ProductUpdate,
     ProductResponse,
+    ProductUpdate,
 )
 
 
 router = APIRouter(
     prefix="/products",
-    tags=["Products"]
+    tags=["Products"],
 )
+
+
+# ============================================================
+# GET ALL PRODUCTS + FILTERS
+# ============================================================
+
+@router.get(
+    "/",
+    response_model=list[ProductResponse],
+)
+def get_products(
+    category: Optional[str] = Query(
+        default=None,
+        description="Filter by category",
+    ),
+    min_price: Optional[float] = Query(
+        default=None,
+        description="Minimum price",
+    ),
+    max_price: Optional[float] = Query(
+        default=None,
+        description="Maximum price",
+    ),
+    min_popularity: Optional[int] = Query(
+        default=None,
+        description="Minimum popularity",
+    ),
+    in_stock: Optional[bool] = Query(
+        default=None,
+        description="Filter by stock availability",
+    ),
+    db: Session = Depends(get_db),
+):
+    query = db.query(Product)
+
+    # Category
+    if category:
+        query = query.filter(
+            Product.category == category
+        )
+
+    # Minimum price
+    if min_price is not None:
+        query = query.filter(
+            Product.price >= min_price
+        )
+
+    # Maximum price
+    if max_price is not None:
+        query = query.filter(
+            Product.price <= max_price
+        )
+
+    # Popularity
+    if min_popularity is not None:
+        query = query.filter(
+            Product.popularity >= min_popularity
+        )
+
+    # Stock availability
+    if in_stock is True:
+        query = query.filter(
+            Product.stock > 0
+        )
+
+    elif in_stock is False:
+        query = query.filter(
+            Product.stock == 0
+        )
+
+    # Most popular first
+    query = query.order_by(
+        Product.popularity.desc()
+    )
+
+    return query.all()
+
+
+# ============================================================
+# GET PRODUCTS BY CATEGORY
+# ============================================================
+
+@router.get(
+    "/category/{category}",
+    response_model=list[ProductResponse],
+)
+def get_products_by_category(
+    category: str,
+    db: Session = Depends(get_db),
+):
+    products = (
+        db.query(Product)
+        .filter(Product.category == category)
+        .order_by(Product.popularity.desc())
+        .all()
+    )
+
+    return products
+
+
+# ============================================================
+# GET PRODUCT BY ID
+# ============================================================
+
+@router.get(
+    "/{product_id}",
+    response_model=ProductResponse,
+)
+def get_product(
+    product_id: int,
+    db: Session = Depends(get_db),
+):
+    product = (
+        db.query(Product)
+        .filter(Product.id == product_id)
+        .first()
+    )
+
+    if not product:
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found",
+        )
+
+    return product
 
 
 # ============================================================
 # CREATE PRODUCT
-# POST /products
-# ADMIN ONLY
 # ============================================================
 
 @router.post(
-    "",
+    "/",
     response_model=ProductResponse,
-    status_code=status.HTTP_201_CREATED
 )
 def create_product(
     product_data: ProductCreate,
     db: Session = Depends(get_db),
-    current_user=Depends(
-        require_role(UserRole.ADMIN)
-    )
 ):
-
     product = Product(
         name=product_data.name,
         description=product_data.description,
+        category=product_data.category,
         price=product_data.price,
         stock=product_data.stock,
+        popularity=product_data.popularity,
         images=product_data.images,
     )
 
@@ -61,91 +173,18 @@ def create_product(
 
 
 # ============================================================
-# GET ALL PRODUCTS
-# GET /products
-# ADMIN / STAFF / CUSTOMER
-# ============================================================
-
-@router.get(
-    "",
-    response_model=list[ProductResponse]
-)
-def get_products(
-    db: Session = Depends(get_db),
-    current_user=Depends(
-        require_role(
-            UserRole.ADMIN,
-            UserRole.STAFF,
-            UserRole.CUSTOMER
-        )
-    )
-):
-
-    products = (
-        db.query(Product)
-        .order_by(Product.id.desc())
-        .all()
-    )
-
-    return products
-
-
-# ============================================================
-# GET PRODUCT BY ID
-# GET /products/{product_id}
-# ADMIN / STAFF / CUSTOMER
-# ============================================================
-
-@router.get(
-    "/{product_id}",
-    response_model=ProductResponse
-)
-def get_product(
-    product_id: int,
-    db: Session = Depends(get_db),
-    current_user=Depends(
-        require_role(
-            UserRole.ADMIN,
-            UserRole.STAFF,
-            UserRole.CUSTOMER
-        )
-    )
-):
-
-    product = (
-        db.query(Product)
-        .filter(Product.id == product_id)
-        .first()
-    )
-
-    if not product:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Product not found"
-        )
-
-    return product
-
-
-# ============================================================
 # UPDATE PRODUCT
-# PUT /products/{product_id}
-# ADMIN ONLY
 # ============================================================
 
 @router.put(
     "/{product_id}",
-    response_model=ProductResponse
+    response_model=ProductResponse,
 )
 def update_product(
     product_id: int,
     product_data: ProductUpdate,
     db: Session = Depends(get_db),
-    current_user=Depends(
-        require_role(UserRole.ADMIN)
-    )
 ):
-
     product = (
         db.query(Product)
         .filter(Product.id == product_id)
@@ -154,8 +193,8 @@ def update_product(
 
     if not product:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Product not found"
+            status_code=404,
+            detail="Product not found",
         )
 
     update_data = product_data.model_dump(
@@ -173,22 +212,15 @@ def update_product(
 
 # ============================================================
 # DELETE PRODUCT
-# DELETE /products/{product_id}
-# ADMIN ONLY
 # ============================================================
 
 @router.delete(
-    "/{product_id}",
-    status_code=status.HTTP_204_NO_CONTENT
+    "/{product_id}"
 )
 def delete_product(
     product_id: int,
     db: Session = Depends(get_db),
-    current_user=Depends(
-        require_role(UserRole.ADMIN)
-    )
 ):
-
     product = (
         db.query(Product)
         .filter(Product.id == product_id)
@@ -197,11 +229,13 @@ def delete_product(
 
     if not product:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Product not found"
+            status_code=404,
+            detail="Product not found",
         )
 
     db.delete(product)
     db.commit()
 
-    return None
+    return {
+        "message": "Product deleted successfully"
+    }
