@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 
-function Cart() {
+function Cart({ onBack, onCheckout }) {
   const [cart, setCart] = useState({
     items: [],
     total_items: 0,
@@ -252,7 +252,7 @@ function Cart() {
 
             <button
               className="continue-shopping-btn"
-              onClick={() => window.history.back()}
+              onClick={onBack}
             >
               ← Continue Shopping
             </button>
@@ -298,7 +298,7 @@ function Cart() {
 
           <button
             className="continue-shopping-top"
-            onClick={() => window.history.back()}
+            onClick={onBack}
           >
             ← Continue Shopping
           </button>

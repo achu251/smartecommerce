@@ -98,3 +98,31 @@ AUTH0_DOMAIN = (
     .replace("http://", "")
     .rstrip("/")
 )
+
+# ============================================================
+# STRIPE
+# ============================================================
+
+STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY")
+
+STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET")
+
+STRIPE_CURRENCY = os.getenv(
+    "STRIPE_CURRENCY",
+    "inr"
+)
+
+STRIPE_SUCCESS_URL = os.getenv(
+    "STRIPE_SUCCESS_URL",
+    "http://localhost:5173/payment-success"
+)
+
+STRIPE_CANCEL_URL = os.getenv(
+    "STRIPE_CANCEL_URL",
+    "http://localhost:5173/payment-cancelled"
+)
+
+if not STRIPE_SECRET_KEY:
+    raise RuntimeError(
+        "STRIPE_SECRET_KEY is not configured"
+    )

@@ -413,264 +413,110 @@ function App() {
   // MAIN UI
   // ============================================================
 
-  return (
-    <div className="login-container">
-
-      <div className="login-card">
-
-        {!user ? (
-
-          // ====================================================
-          // LOGIN PAGE
-          // ====================================================
-
-          <>
-            <h1>
-              Smart E-Commerce
-            </h1>
-
-            <p>
-              Login to your account
-            </p>
-
-
-            {/* ==================================================
-                EMAIL / PASSWORD LOGIN
-            ================================================== */}
-
-            <form
-              onSubmit={
-                handleLogin
-              }
-            >
-
-              <div className="form-group">
-
-                <label>
-                  Email
-                </label>
-
-                <input
-                  type="email"
-                  placeholder="Enter your email"
-                  value={email}
-                  onChange={(e) =>
-                    setEmail(
-                      e.target.value
-                    )
-                  }
-                  required
-                />
-
-              </div>
-
-
-              <div className="form-group">
-
-                <label>
-                  Password
-                </label>
-
-                <input
-                  type="password"
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(e) =>
-                    setPassword(
-                      e.target.value
-                    )
-                  }
-                  required
-                />
-
-              </div>
-
-
-              <button
-                type="submit"
-              >
-                Login
-              </button>
-
-            </form>
-
-
-            {/* ==================================================
-                SOCIAL DIVIDER
-            ================================================== */}
-
-            <div className="social-divider">
-              <span>OR</span>
+  if (user) {
+    return (
+      <div className="dashboard-container">
+        {/* ====================================================
+            DASHBOARD HEADER
+            ==================================================== */}
+        <header className="dashboard-header-bar">
+          <div className="header-content">
+            <div className="logo-area">
+              <h1>Smart E-Commerce 👋</h1>
             </div>
-
-
-            {/* ==================================================
-                GOOGLE LOGIN
-            ================================================== */}
-
-            <button
-              type="button"
-              className="social-login google-login"
-              onClick={
-                handleGoogleLogin
-              }
-            >
-
-              <span className="social-icon">
-              
-              </span>
-
-              Continue with Google
-
-            </button>
-
-
-            {/* ==================================================
-                FACEBOOK LOGIN
-            ================================================== */}
-
-            <button
-              type="button"
-              className="social-login facebook-login"
-              onClick={
-                handleFacebookLogin
-              }
-            >
-
-              <span className="social-icon">
-              
-              </span>
-
-              Continue with Facebook
-
-            </button>
-
-
-            {/* ==================================================
-                MESSAGE
-            ================================================== */}
-
-            {message && (
-              <p className="message">
-                {message}
-              </p>
-            )}
-
-          </>
-
-        ) : (
-
-          // ====================================================
-          // DASHBOARD
-          // ====================================================
-
-          <>
-            <div className="dashboard-header">
-
-              <div>
-
-                <h1>
-                  Welcome! 👋
-                </h1>
-
-                <p>
-                  You are successfully
-                  logged in.
-                </p>
-
-              </div>
-
-
-              {/* CART */}
-
+            
+            <div className="header-actions">
+              <span className="user-greeting">Hi, {user.name}</span>
               <button
                 type="button"
                 className="cart-nav-btn"
-                onClick={() =>
-                  setShowCart(
-                    true
-                  )
-                }
+                onClick={() => setShowCart(true)}
               >
                 🛒 Cart
               </button>
-
+              <button
+                type="button"
+                className="header-logout-btn"
+                onClick={handleLogout}
+              >
+                Logout
+              </button>
             </div>
+          </div>
+        </header>
 
-
-            {/* ==================================================
-                USER DETAILS
-            ================================================== */}
-
-            <div className="user-info">
-
-              <h3>
-                User Details
-              </h3>
-
-              <p>
-                <strong>
-                  Name:
-                </strong>{" "}
-                {user.name}
-              </p>
-
-              <p>
-                <strong>
-                  Email:
-                </strong>{" "}
-                {user.email}
-              </p>
-
-              <p>
-                <strong>
-                  Role:
-                </strong>{" "}
-                {user.role}
-              </p>
-
-              {isAuthenticated && (
-                <p>
-                  <strong>
-                    Login:
-                  </strong>{" "}
-                  Auth0 Social Login
-                </p>
-              )}
-
-            </div>
-
-
-            {/* ==================================================
-                PRODUCTS
-            ================================================== */}
-
-            <Products />
-
-
-            {/* ==================================================
-                LOGOUT
-            ================================================== */}
-
-            <button
-              type="button"
-              className="logout-btn"
-              onClick={
-                handleLogout
-              }
-            >
-              Logout
-            </button>
-
-          </>
-
-        )}
-
+        {/* ==================================================
+            PRODUCTS
+        ================================================== */}
+        <main className="dashboard-main">
+          <Products />
+        </main>
       </div>
+    );
+  }
 
+  // ====================================================
+  // LOGIN PAGE
+  // ====================================================
+
+  return (
+    <div className="login-container">
+      <div className="login-card">
+        <h1>Smart E-Commerce</h1>
+        <p>Login to your account</p>
+
+        <form onSubmit={handleLogin}>
+          <div className="form-group">
+            <label>Email</label>
+            <input
+              type="email"
+              placeholder="Enter your email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Password</label>
+            <input
+              type="password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </div>
+
+          <button type="submit">Login</button>
+        </form>
+
+        <div className="social-divider">
+          <span>OR</span>
+        </div>
+
+        <button
+          type="button"
+          className="social-login google-login"
+          onClick={handleGoogleLogin}
+        >
+          <span className="social-icon"></span>
+          Continue with Google
+        </button>
+
+        <button
+          type="button"
+          className="social-login facebook-login"
+          onClick={handleFacebookLogin}
+        >
+          <span className="social-icon"></span>
+          Continue with Facebook
+        </button>
+
+        {message && <p className="message">{message}</p>}
+      </div>
     </div>
   );
 }
-
 
 export default App;

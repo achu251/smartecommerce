@@ -246,7 +246,7 @@ class Order(Base):
         nullable=False,
     )
 
-    status = Column(
+    order_status = Column(
         String(30),
         nullable=False,
         default="pending",
@@ -256,6 +256,12 @@ class Order(Base):
         DateTime,
         nullable=False,
         default=datetime.utcnow,
+    )
+
+    payment_status = Column(
+        String(30),
+        nullable=False,
+        default="pending",
     )
 
     # --------------------------------------------------------
@@ -273,6 +279,16 @@ class Order(Base):
 
     items = relationship(
         "OrderItem",
+        back_populates="order",
+        cascade="all, delete-orphan",
+    )
+
+    # --------------------------------------------------------
+    # Payment relationship
+    # --------------------------------------------------------
+
+    payments = relationship(
+        "Payment",
         back_populates="order",
         cascade="all, delete-orphan",
     )
@@ -341,4 +357,64 @@ class OrderItem(Base):
     product = relationship(
         "Product",
         back_populates="order_items",
+    )
+
+# ============================================================
+# PAYMENT
+# ============================================================
+
+class Payment(Base):
+    __tablename__ = "payments"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True,
+        autoincrement=True,
+    )
+
+    order_id = Column(
+        Integer,
+        ForeignKey("orders.id"),
+        nullable=False,
+        index=True,
+    )
+
+    amount = Column(
+        DECIMAL(10, 2),
+        nullable=False,
+    )
+
+    payment_method = Column(
+        String(50),
+        nullable=False,
+        default="stripe",
+    )
+
+    transaction_id = Column(
+        String(255),
+        nullable=True,
+        unique=True,
+        index=True,
+    )
+
+    status = Column(
+        String(30),
+        nullable=False,
+        default="pending",
+    )
+
+    timestamp = Column(
+        DateTime,
+        nullable=False,
+        default=datetime.utcnow,
+    )
+
+    # --------------------------------------------------------
+    # Order relationship
+    # --------------------------------------------------------
+
+    order = relationship(
+        "Order",
+        back_populates="payments",
     )

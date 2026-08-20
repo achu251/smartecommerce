@@ -1,13 +1,22 @@
+import stripe
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
-from app.db.models import User, Product, Cart, Order, OrderItem
+from app.db.models import User, Product, Cart, Order, OrderItem, Payment
+from app.core.config import (
+    STRIPE_SECRET_KEY,
+    STRIPE_CURRENCY,
+    STRIPE_SUCCESS_URL,
+    STRIPE_CANCEL_URL,
+)
+
+stripe.api_key = STRIPE_SECRET_KEY
 from app.auth.router import require_role
 from app.auth.roles import UserRole
-from app.orders.schemas import OrderResponse
+from app.orders.schemas import OrderResponse, CheckoutResponse
 
 
 router = APIRouter(
@@ -81,7 +90,7 @@ def create_order(
     order = Order(
         user_id=current_user.id,
         total_amount=total_amount,
-        status="pending",
+        order_status="pending",
     )
 
     db.add(order)
@@ -106,6 +115,120 @@ def create_order(
     db.refresh(order)
 
     return order
+
+
+@router.post(
+    "/checkout",
+    response_model=CheckoutResponse,
+    status_code=status.HTTP_200_OK,
+)
+def checkout(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(UserRole.CUSTOMER)),
+):
+    cart_items = (
+        db.query(Cart)
+        .filter(Cart.user_id == current_user.id)
+        .all()
+    )
+
+    if not cart_items:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cart is empty",
+        )
+
+    total_amount = Decimal("0.00")
+    order_items_data = []
+    line_items = []
+
+    for cart_item in cart_items:
+        product = db.query(Product).filter(Product.id == cart_item.product_id).first()
+
+        if not product:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Product {cart_item.product_id} not found",
+            )
+
+        if cart_item.quantity <= 0 or product.stock < cart_item.quantity:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid quantity or insufficient stock for {product.name}",
+            )
+
+        price = Decimal(str(product.price))
+        subtotal = price * cart_item.quantity
+        total_amount += subtotal
+
+        order_items_data.append({
+            "product": product,
+            "quantity": cart_item.quantity,
+            "price": price,
+            "subtotal": subtotal,
+        })
+        
+        line_items.append({
+            "price_data": {
+                "currency": STRIPE_CURRENCY,
+                "unit_amount": int(price * 100),
+                "product_data": {
+                    "name": product.name,
+                },
+            },
+            "quantity": cart_item.quantity,
+        })
+
+    order = Order(
+        user_id=current_user.id,
+        total_amount=total_amount,
+        order_status="pending",
+        payment_status="pending",
+    )
+    db.add(order)
+    db.flush()
+
+    for item in order_items_data:
+        product = item["product"]
+        db.add(
+            OrderItem(
+                order_id=order.id,
+                product_id=product.id,
+                product_name=product.name,
+                quantity=item["quantity"],
+                price=item["price"],
+                subtotal=item["subtotal"],
+            )
+        )
+    
+    # Initialize Stripe checkout session
+    try:
+        session = stripe.checkout.Session.create(
+            payment_method_types=["card"],
+            line_items=line_items,
+            mode="payment",
+            success_url=STRIPE_SUCCESS_URL,
+            cancel_url=STRIPE_CANCEL_URL,
+            client_reference_id=str(order.id),
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e),
+        )
+
+    # Create Payment record
+    payment = Payment(
+        order_id=order.id,
+        amount=total_amount,
+        payment_method="stripe",
+        status="pending",
+        transaction_id=session.id,
+    )
+    db.add(payment)
+    db.commit()
+
+    return {"session_url": session.url, "order_id": order.id}
 
 
 @router.get(
