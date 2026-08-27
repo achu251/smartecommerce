@@ -114,6 +114,18 @@ def create_order(
     db.commit()
     db.refresh(order)
 
+    # Trigger Notification
+    try:
+        from app.notifications.services import create_and_send_notification
+        create_and_send_notification(
+            db=db,
+            user_id=current_user.id,
+            notification_type="Order confirmed",
+            message=f"Your order #{order.id} has been created and is pending payment."
+        )
+    except Exception as e:
+        print(f"Failed to send notification: {e}")
+
     return order
 
 
@@ -227,6 +239,18 @@ def checkout(
     )
     db.add(payment)
     db.commit()
+
+    # Trigger Notification
+    try:
+        from app.notifications.services import create_and_send_notification
+        create_and_send_notification(
+            db=db,
+            user_id=current_user.id,
+            notification_type="Checkout initiated",
+            message=f"Checkout initiated for order #{order.id}. Please complete the payment."
+        )
+    except Exception as e:
+        print(f"Failed to send notification: {e}")
 
     return {"session_url": session.url, "order_id": order.id}
 

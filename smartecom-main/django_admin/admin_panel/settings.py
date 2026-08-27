@@ -79,9 +79,9 @@ DATABASES = {
         "ENGINE": "django.db.backends.mysql",
         "NAME": "smart_ecommerce",
         "USER": "root",
-        "PASSWORD": "Root@2004",
+        "PASSWORD": "Ak@1234",
         "HOST": "127.0.0.1",
-        "PORT": "3306",
+        "PORT": "3307",
     }
 }
 

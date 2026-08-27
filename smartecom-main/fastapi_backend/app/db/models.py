@@ -84,6 +84,11 @@ class User(Base):
         cascade="all, delete-orphan",
     )
 
+notifications = relationship(
+    "Notification",
+    back_populates="user",
+    cascade="all, delete-orphan",
+)
 
 # ============================================================
 # PRODUCT
@@ -417,4 +422,55 @@ class Payment(Base):
     order = relationship(
         "Order",
         back_populates="payments",
+    )
+    # ============================================================
+# NOTIFICATION
+# ============================================================
+
+class Notification(Base):
+    __tablename__ = "notifications"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True,
+        autoincrement=True,
+    )
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=False,
+        index=True,
+    )
+
+    type = Column(
+        String(50),
+        nullable=False,
+    )
+
+    message = Column(
+        Text,
+        nullable=False,
+    )
+
+    read_status = Column(
+        String(20),
+        nullable=False,
+        default="unread",
+    )
+
+    timestamp = Column(
+        DateTime,
+        nullable=False,
+        default=datetime.utcnow,
+    )
+
+    # --------------------------------------------------------
+    # User relationship
+    # --------------------------------------------------------
+
+    user = relationship(
+        "User",
+        back_populates="notifications",
     )

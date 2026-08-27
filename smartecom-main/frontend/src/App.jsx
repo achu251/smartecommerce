@@ -5,6 +5,7 @@ import "./App.css";
 import Products from "./Products";
 import Cart from "./Cart";
 import PaymentMethod from "./PaymentMethod";
+import NotificationBell from "./NotificationBell";
 
 import { useAuth0 } from "@auth0/auth0-react";
 
@@ -427,6 +428,7 @@ function App() {
             
             <div className="header-actions">
               <span className="user-greeting">Hi, {user.name}</span>
+              <NotificationBell user={user} />
               <button
                 type="button"
                 className="cart-nav-btn"

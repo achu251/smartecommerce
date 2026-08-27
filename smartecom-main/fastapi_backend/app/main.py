@@ -53,10 +53,13 @@ app.add_middleware(
 # Routes
 # ============================================================
 
+from app.notifications.router import router as notification_router
+
 app.include_router(auth_router)
 app.include_router(product_router)
 app.include_router(cart_router)
 app.include_router(order_router)
+app.include_router(notification_router)
 
 
 # ============================================================
