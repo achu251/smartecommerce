@@ -1,0 +1,100 @@
+{
+    "info": {
+        "name": "Smart E-Commerce API",
+        "description": "API collection for the Smart E-Commerce Platform (FastAPI)",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "Auth",
+            "item": [
+                {
+                    "name": "Register User",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {"key": "Content-Type", "value": "application/json"}
+                        ],
+                        "url": {"raw": "http://127.0.0.1:8000/auth/register", "host": ["http://127.0.0.1:8000"], "path": ["auth", "register"]},
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"name\": \"Test User\",\n  \"email\": \"test@example.com\",\n  \"password\": \"password123\",\n  \"role\": \"customer\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Login",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {"key": "Content-Type", "value": "application/json"}
+                        ],
+                        "url": {"raw": "http://127.0.0.1:8000/auth/login", "host": ["http://127.0.0.1:8000"], "path": ["auth", "login"]},
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"password123\"\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Products",
+            "item": [
+                {
+                    "name": "Get Products",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {"raw": "http://127.0.0.1:8000/products", "host": ["http://127.0.0.1:8000"], "path": ["products"]}
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Cart",
+            "item": [
+                {
+                    "name": "Get Cart",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {"key": "Authorization", "value": "Bearer YOUR_TOKEN_HERE"}
+                        ],
+                        "url": {"raw": "http://127.0.0.1:8000/cart", "host": ["http://127.0.0.1:8000"], "path": ["cart"]}
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Orders",
+            "item": [
+                {
+                    "name": "Create Order",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {"key": "Authorization", "value": "Bearer YOUR_TOKEN_HERE"}
+                        ],
+                        "url": {"raw": "http://127.0.0.1:8000/orders", "host": ["http://127.0.0.1:8000"], "path": ["orders"]}
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Notifications",
+            "item": [
+                {
+                    "name": "Get Notifications",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {"key": "Authorization", "value": "Bearer YOUR_TOKEN_HERE"}
+                        ],
+                        "url": {"raw": "http://127.0.0.1:8000/notifications", "host": ["http://127.0.0.1:8000"], "path": ["notifications"]}
+                    }
+                }
+            ]
+        }
+    ]
+}

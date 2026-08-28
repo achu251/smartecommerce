@@ -418,23 +418,31 @@ function App() {
     return (
       <div className="dashboard-container">
         {/* ====================================================
-            DASHBOARD HEADER
+            AMAZON-STYLE HEADER
             ==================================================== */}
         <header className="dashboard-header-bar">
           <div className="header-content">
             <div className="logo-area">
-              <h1>Smart E-Commerce 👋</h1>
+              <span className="logo-text">Smart<span className="logo-accent">Cart</span></span>
             </div>
             
+            <div className="header-search-container">
+              <input type="text" className="header-search-input" placeholder="Search products..." />
+              <button className="header-search-btn">🔍</button>
+            </div>
+
             <div className="header-actions">
-              <span className="user-greeting">Hi, {user.name}</span>
+              <div className="user-greeting">
+                <span className="greeting-small">Hello,</span>
+                <span className="greeting-name">{user.name}</span>
+              </div>
               <NotificationBell user={user} />
               <button
                 type="button"
                 className="cart-nav-btn"
                 onClick={() => setShowCart(true)}
               >
-                🛒 Cart
+                <span className="cart-icon">🛒</span> Cart
               </button>
               <button
                 type="button"
