@@ -6,6 +6,7 @@ import Products from "./Products";
 import Cart from "./Cart";
 import PaymentMethod from "./PaymentMethod";
 import NotificationBell from "./NotificationBell";
+import Orders from "./Orders";
 
 import { useAuth0 } from "@auth0/auth0-react";
 
@@ -28,6 +29,7 @@ function App() {
   const [showCart, setShowCart] = useState(false);
   const [showPaymentMethod, setShowPaymentMethod] =
     useState(false);
+  const [showOrders, setShowOrders] = useState(false);
 
   // ============================================================
   // AUTH0
@@ -239,6 +241,7 @@ function App() {
 
     setShowCart(false);
     setShowPaymentMethod(false);
+    setShowOrders(false);
 
     // Auth0 logout
     if (isAuthenticated) {
@@ -411,6 +414,14 @@ function App() {
 
 
   // ============================================================
+  // ORDERS PAGE
+  // ============================================================
+
+  if (user && showOrders) {
+    return <Orders onBack={() => setShowOrders(false)} />;
+  }
+
+  // ============================================================
   // MAIN UI
   // ============================================================
 
@@ -437,6 +448,14 @@ function App() {
                 <span className="greeting-name">{user.name}</span>
               </div>
               <NotificationBell user={user} />
+              <button
+                type="button"
+                className="orders-nav-btn"
+                onClick={() => setShowOrders(true)}
+                style={{ background: 'transparent', color: 'white', border: '1px solid white', padding: '0.5rem 1rem', borderRadius: '4px', cursor: 'pointer', marginRight: '10px' }}
+              >
+                Orders
+              </button>
               <button
                 type="button"
                 className="cart-nav-btn"

@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
-from app.db.models import User, Product, Cart, Order, OrderItem, Payment
+from app.db.models import User, Product, Cart, Order, OrderItem, Payment, ReturnRequest
 from app.core.config import (
     STRIPE_SECRET_KEY,
     STRIPE_CURRENCY,
@@ -16,7 +16,8 @@ from app.core.config import (
 stripe.api_key = STRIPE_SECRET_KEY
 from app.auth.router import require_role
 from app.auth.roles import UserRole
-from app.orders.schemas import OrderResponse, CheckoutResponse
+from app.orders.schemas import OrderResponse, CheckoutResponse, ReturnRequestCreate, ReturnRequestResponse
+from datetime import datetime, timedelta, timezone
 
 
 router = APIRouter(
@@ -300,3 +301,72 @@ def get_order(
         )
 
     return order
+
+@router.post(
+    "/{order_id}/return",
+    response_model=ReturnRequestResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def request_return(
+    order_id: int,
+    request_data: ReturnRequestCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(UserRole.CUSTOMER)),
+):
+    order = (
+        db.query(Order)
+        .filter(Order.id == order_id, Order.user_id == current_user.id)
+        .first()
+    )
+
+    if not order:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Order not found",
+        )
+    
+    # In this mock system, "delivered" might be stored in order_status, but our create order sets it to "pending".
+    # For testing, we might assume order_status can be anything, but requirement says:
+    # "Allow return only if: Order status = Delivered, Within return window (e.g., 7 days)"
+    if order.order_status.lower() != "delivered":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Return can only be requested for delivered orders.",
+        )
+    
+    # Check return window (7 days)
+    if order.created_at < datetime.utcnow() - timedelta(days=7):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Return window has expired (7 days).",
+        )
+        
+    # Check if a return request already exists
+    existing_request = (
+        db.query(ReturnRequest)
+        .filter(ReturnRequest.order_id == order_id)
+        .first()
+    )
+    if existing_request:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Return request already exists for this order.",
+        )
+
+    # Create ReturnRequest
+    return_request = ReturnRequest(
+        order_id=order.id,
+        user_id=current_user.id,
+        reason=request_data.reason,
+        comment=request_data.comment,
+        status="pending",
+    )
+    db.add(return_request)
+    
+    # Update order status
+    order.order_status = "Return Requested"
+    
+    db.commit()
+    db.refresh(return_request)
+    
+    return return_request

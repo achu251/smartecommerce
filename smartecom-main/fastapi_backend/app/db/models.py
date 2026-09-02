@@ -84,6 +84,12 @@ class User(Base):
         cascade="all, delete-orphan",
     )
 
+    return_requests = relationship(
+        "ReturnRequest",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+
     # --------------------------------------------------------
     # Notifications relationship
     # --------------------------------------------------------
@@ -301,6 +307,11 @@ class Order(Base):
         back_populates="order",
         cascade="all, delete-orphan",
     )
+    return_requests = relationship(
+        "ReturnRequest",
+        back_populates="order",
+        cascade="all, delete-orphan",
+    )
 
 
 # ============================================================
@@ -477,4 +488,67 @@ class Notification(Base):
     user = relationship(
         "User",
         back_populates="notifications",
+    )
+    # ============================================================
+# RETURN REQUEST
+# ============================================================
+
+class ReturnRequest(Base):
+    __tablename__ = "return_requests"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True,
+        autoincrement=True,
+    )
+
+    order_id = Column(
+        Integer,
+        ForeignKey("orders.id"),
+        nullable=False,
+        index=True,
+    )
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=False,
+        index=True,
+    )
+
+    reason = Column(
+        String(255),
+        nullable=False,
+    )
+
+    comment = Column(
+        Text,
+        nullable=True,
+    )
+
+    status = Column(
+        String(30),
+        nullable=False,
+        default="pending",
+    )
+
+    created_at = Column(
+        DateTime,
+        nullable=False,
+        default=datetime.utcnow,
+    )
+
+    # --------------------------------------------------------
+    # Relationships
+    # --------------------------------------------------------
+
+    order = relationship(
+        "Order",
+        back_populates="return_requests",
+    )
+
+    user = relationship(
+        "User",
+        back_populates="return_requests",
     )

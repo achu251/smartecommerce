@@ -358,4 +358,28 @@ export const api = {
 
     return data;
   },
+
+  // ============================================================
+  // REQUEST RETURN
+  // POST /orders/{orderId}/return
+  // ============================================================
+
+  requestReturn: async (orderId, reason, comment, token) => {
+    const response = await fetch(`${API_URL}/orders/${orderId}/return`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ reason, comment }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || "Unable to request return");
+    }
+
+    return data;
+  },
 };
