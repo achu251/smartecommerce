@@ -17,7 +17,7 @@ from app.cart.schemas import (
 )
 
 from app.core.config import JWT_SECRET_KEY
-
+from app.auth.router import get_current_user
 
 # ============================================================
 # ROUTER
@@ -29,60 +29,6 @@ router = APIRouter(
 )
 
 security = HTTPBearer()
-
-
-# ============================================================
-# GET CURRENT USER FROM JWT
-# ============================================================
-
-def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
-    db: Session = Depends(get_db),
-):
-    token = credentials.credentials
-
-    try:
-        payload = jwt.decode(
-            token,
-            JWT_SECRET_KEY,
-            algorithms=["HS256"],
-        )
-
-        user_id = payload.get("sub")
-
-        if not user_id:
-            raise HTTPException(
-                status_code=401,
-                detail="Invalid authentication token: user ID missing",
-            )
-
-        try:
-            user_id = int(user_id)
-        except (ValueError, TypeError):
-            raise HTTPException(
-                status_code=401,
-                detail="Invalid authentication token: invalid user ID",
-            )
-
-        user = (
-            db.query(User)
-            .filter(User.id == user_id)
-            .first()
-        )
-
-        if not user:
-            raise HTTPException(
-                status_code=401,
-                detail="User not found",
-            )
-
-        return user
-
-    except JWTError:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid or expired token",
-        )
 
 
 # ============================================================

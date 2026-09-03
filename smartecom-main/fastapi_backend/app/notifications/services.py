@@ -27,6 +27,12 @@ def create_and_send_notification(db: Session, user_id: int, notification_type: s
             subject = "Payment Successful"
         elif notification_type == "Order shipped":
             subject = "Your Order has Shipped"
+        elif notification_type == "Return approved":
+            subject = "Return Request Approved"
+        elif notification_type == "Return rejected":
+            subject = "Return Request Rejected"
+        elif notification_type == "Refund completed":
+            subject = "Refund Completed Successfully"
             
         send_email(to_email=user.email, subject=subject, body=message)
 
