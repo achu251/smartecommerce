@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
+import ProductDetailsModal from "./ProductDetailsModal";
 
 function Products() {
   const [products, setProducts] = useState([]);
@@ -8,6 +9,7 @@ function Products() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [addingId, setAddingId] = useState(null);
+  const [selectedProduct, setSelectedProduct] = useState(null);
 
   useEffect(() => {
     const loadProducts = async () => {
@@ -222,7 +224,7 @@ function Products() {
 
                 {/* IMAGE */}
 
-                <div className="product-image-container">
+                <div className="product-image-container" onClick={() => setSelectedProduct(product)} style={{cursor: 'pointer'}}>
 
                   {product.category && (
                     <span className="category-badge">
@@ -269,17 +271,17 @@ function Products() {
 
                   {/* RATING */}
 
-                  <div className="product-rating">
+                  <div className="product-rating" onClick={() => setSelectedProduct(product)} style={{cursor: 'pointer'}}>
 
                     <span className="rating-box">
                       ⭐{" "}
-                      {popularity > 0
-                        ? popularity
-                        : "4.5"}
+                      {product.average_rating > 0
+                        ? Number(product.average_rating).toFixed(1)
+                        : (popularity > 0 ? popularity : "4.5")}
                     </span>
 
                     <span className="rating-text">
-                      Popular choice
+                      {product.total_reviews > 0 ? `${product.total_reviews} reviews` : "Popular choice"}
                     </span>
 
                   </div>
@@ -352,6 +354,13 @@ function Products() {
 
         </div>
 
+      )}
+
+      {selectedProduct && (
+        <ProductDetailsModal 
+          product={selectedProduct} 
+          onClose={() => setSelectedProduct(null)} 
+        />
       )}
 
     </section>

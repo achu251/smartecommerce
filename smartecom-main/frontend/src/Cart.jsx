@@ -534,10 +534,23 @@ function Cart({ onBack, onCheckout }) {
             <button
               type="button"
               className="checkout-btn"
-              onClick={() => {
-                alert(
-                  "Proceeding to checkout..."
-                );
+              disabled={loading || updatingId !== null}
+              onClick={async () => {
+                const token = localStorage.getItem("access_token");
+                if (!token) {
+                  alert("Please login first.");
+                  return;
+                }
+                
+                try {
+                  const data = await api.checkout(token);
+                  if (data.session_url) {
+                    window.location.href = data.session_url;
+                  }
+                } catch (error) {
+                  console.error("Checkout error:", error);
+                  alert(error.message || "Failed to initiate checkout");
+                }
               }}
             >
               Proceed to Checkout

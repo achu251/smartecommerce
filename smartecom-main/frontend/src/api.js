@@ -236,6 +236,29 @@ export const api = {
   },
 
   // ============================================================
+  // CHECKOUT (STRIPE)
+  // POST /orders/checkout
+  // ============================================================
+
+  checkout: async (token) => {
+    const response = await fetch(`${API_URL}/orders/checkout`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || "Unable to initiate checkout");
+    }
+
+    return data;
+  },
+
+  // ============================================================
   // GET MY ORDERS
   // GET /orders
   // ============================================================
@@ -378,6 +401,43 @@ export const api = {
 
     if (!response.ok) {
       throw new Error(data.detail || "Unable to request return");
+    }
+
+    return data;
+  },
+
+  // ============================================================
+  // REVIEWS
+  // ============================================================
+
+  getReviews: async (productId) => {
+    const response = await fetch(`${API_URL}/reviews/product/${productId}`, {
+      method: "GET",
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || "Unable to load reviews");
+    }
+
+    return data;
+  },
+
+  createReview: async (productId, rating, comment, token) => {
+    const response = await fetch(`${API_URL}/reviews`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ product_id: productId, rating, comment }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || "Unable to submit review");
     }
 
     return data;

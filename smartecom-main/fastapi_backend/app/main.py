@@ -11,6 +11,7 @@ from app.products.router import router as product_router
 from app.cart.router import router as cart_router
 from app.core.config import JWT_SECRET_KEY
 from app.orders.router import router as order_router
+from app.reviews.router import router as review_router
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
@@ -63,6 +64,7 @@ app.include_router(cart_router)
 app.include_router(order_router)
 app.include_router(notification_router)
 app.include_router(admin_router)
+app.include_router(review_router)
 
 # ============================================================
 # Root

@@ -1,8 +1,7 @@
+
 from decimal import Decimal, ROUND_HALF_UP
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from jose import jwt, JWTError
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
@@ -16,8 +15,8 @@ from app.cart.schemas import (
     CartResponse,
 )
 
-from app.core.config import JWT_SECRET_KEY
-from app.auth.router import get_current_user
+from app.auth.router import get_current_user_object
+
 
 # ============================================================
 # ROUTER
@@ -28,17 +27,18 @@ router = APIRouter(
     tags=["Cart"],
 )
 
-security = HTTPBearer()
-
 
 # ============================================================
-# CART CALCULATION
+# HELPER FUNCTION
+# BUILD COMPLETE CART RESPONSE
 # ============================================================
 
 def build_cart_response(
     user_id: int,
     db: Session,
-):
+) -> CartResponse:
+
+    # Get all cart items belonging to the logged-in user
     cart_items = (
         db.query(Cart)
         .filter(Cart.user_id == user_id)
@@ -50,32 +50,53 @@ def build_cart_response(
     cart_total = Decimal("0.00")
     total_items = 0
 
-    for cart in cart_items:
+    # ========================================================
+    # PROCESS EACH CART ITEM
+    # ========================================================
 
+    for cart_item in cart_items:
+
+        # Find the product
         product = (
             db.query(Product)
-            .filter(Product.id == cart.product_id)
+            .filter(Product.id == cart_item.product_id)
             .first()
         )
 
-        # If product no longer exists, skip this cart item
-        if not product:
+        # If product was deleted, ignore this cart item
+        if product is None:
             continue
 
-        price = Decimal(str(product.price))
+        # ----------------------------------------------------
+        # PRODUCT PRICE
+        # ----------------------------------------------------
+
+        try:
+            price = Decimal(str(product.price))
+        except Exception:
+            price = Decimal("0.00")
+
+        price = price.quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP,
+        )
+
+        # ----------------------------------------------------
+        # ITEM TOTAL
+        # ----------------------------------------------------
 
         item_total = (
-            price * cart.quantity
+            price * cart_item.quantity
         ).quantize(
             Decimal("0.01"),
             rounding=ROUND_HALF_UP,
         )
 
         cart_total += item_total
-        total_items += cart.quantity
+        total_items += cart_item.quantity
 
         # ----------------------------------------------------
-        # Product image
+        # PRODUCT IMAGE
         # ----------------------------------------------------
 
         image = None
@@ -83,25 +104,23 @@ def build_cart_response(
         if product.images:
 
             if isinstance(product.images, list):
-
                 if len(product.images) > 0:
                     image = str(product.images[0])
 
             elif isinstance(product.images, str):
-
                 image = product.images
 
         # ----------------------------------------------------
-        # Cart item
+        # CREATE CART ITEM RESPONSE
         # ----------------------------------------------------
 
         items.append(
             CartItemResponse(
-                id=cart.id,
+                id=cart_item.id,
                 product_id=product.id,
                 product_name=product.name,
                 price=price,
-                quantity=cart.quantity,
+                quantity=cart_item.quantity,
                 item_total=item_total,
                 image=image,
             )
@@ -119,9 +138,9 @@ def build_cart_response(
     # ========================================================
     # TAX
     # ========================================================
-    # Currently 0%.
+    # Currently tax is 0%.
     #
-    # If you want 18% GST later:
+    # To enable 18% GST later:
     #
     # tax = (
     #     cart_total * Decimal("0.18")
@@ -131,11 +150,6 @@ def build_cart_response(
     # )
 
     tax = Decimal("0.00")
-
-    tax = tax.quantize(
-        Decimal("0.01"),
-        rounding=ROUND_HALF_UP,
-    )
 
     # ========================================================
     # GRAND TOTAL
@@ -149,7 +163,7 @@ def build_cart_response(
     )
 
     # ========================================================
-    # FINAL RESPONSE
+    # RETURN CART
     # ========================================================
 
     return CartResponse(
@@ -172,12 +186,12 @@ def build_cart_response(
 )
 def add_to_cart(
     cart_data: CartAddRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user_object),
     db: Session = Depends(get_db),
 ):
 
     # --------------------------------------------------------
-    # Validate quantity
+    # VALIDATE QUANTITY
     # --------------------------------------------------------
 
     if cart_data.quantity < 1:
@@ -187,7 +201,7 @@ def add_to_cart(
         )
 
     # --------------------------------------------------------
-    # Find product
+    # FIND PRODUCT
     # --------------------------------------------------------
 
     product = (
@@ -196,14 +210,14 @@ def add_to_cart(
         .first()
     )
 
-    if not product:
+    if product is None:
         raise HTTPException(
             status_code=404,
             detail="Product not found",
         )
 
     # --------------------------------------------------------
-    # Check stock
+    # CHECK STOCK
     # --------------------------------------------------------
 
     if product.stock <= 0:
@@ -213,7 +227,7 @@ def add_to_cart(
         )
 
     # --------------------------------------------------------
-    # Check existing cart item
+    # CHECK EXISTING CART ITEM
     # --------------------------------------------------------
 
     existing_cart = (
@@ -225,11 +239,11 @@ def add_to_cart(
         .first()
     )
 
-    # --------------------------------------------------------
-    # Existing item
-    # --------------------------------------------------------
+    # ========================================================
+    # EXISTING PRODUCT IN CART
+    # ========================================================
 
-    if existing_cart:
+    if existing_cart is not None:
 
         new_quantity = (
             existing_cart.quantity
@@ -244,9 +258,9 @@ def add_to_cart(
 
         existing_cart.quantity = new_quantity
 
-    # --------------------------------------------------------
-    # New item
-    # --------------------------------------------------------
+    # ========================================================
+    # NEW PRODUCT IN CART
+    # ========================================================
 
     else:
 
@@ -264,26 +278,26 @@ def add_to_cart(
 
         db.add(new_cart)
 
-    # --------------------------------------------------------
-    # Save
-    # --------------------------------------------------------
+    # ========================================================
+    # SAVE
+    # ========================================================
 
     try:
 
         db.commit()
 
-    except Exception:
+    except Exception as exc:
 
         db.rollback()
 
         raise HTTPException(
             status_code=500,
             detail="Unable to add product to cart",
-        )
+        ) from exc
 
-    # --------------------------------------------------------
-    # Return complete cart
-    # --------------------------------------------------------
+    # ========================================================
+    # RETURN UPDATED CART
+    # ========================================================
 
     return build_cart_response(
         current_user.id,
@@ -302,12 +316,12 @@ def add_to_cart(
 )
 def update_cart(
     cart_data: CartUpdateRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user_object),
     db: Session = Depends(get_db),
 ):
 
     # --------------------------------------------------------
-    # Validate quantity
+    # VALIDATE QUANTITY
     # --------------------------------------------------------
 
     if cart_data.quantity < 1:
@@ -317,7 +331,7 @@ def update_cart(
         )
 
     # --------------------------------------------------------
-    # Find cart item
+    # FIND CART ITEM
     # --------------------------------------------------------
 
     cart_item = (
@@ -329,14 +343,14 @@ def update_cart(
         .first()
     )
 
-    if not cart_item:
+    if cart_item is None:
         raise HTTPException(
             status_code=404,
             detail="Cart item not found",
         )
 
     # --------------------------------------------------------
-    # Find product
+    # FIND PRODUCT
     # --------------------------------------------------------
 
     product = (
@@ -345,15 +359,21 @@ def update_cart(
         .first()
     )
 
-    if not product:
+    if product is None:
         raise HTTPException(
             status_code=404,
             detail="Product not found",
         )
 
     # --------------------------------------------------------
-    # Check stock
+    # CHECK STOCK
     # --------------------------------------------------------
+
+    if product.stock <= 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Product is out of stock",
+        )
 
     if cart_data.quantity > product.stock:
         raise HTTPException(
@@ -362,26 +382,30 @@ def update_cart(
         )
 
     # --------------------------------------------------------
-    # Update quantity
+    # UPDATE QUANTITY
     # --------------------------------------------------------
 
     cart_item.quantity = cart_data.quantity
+
+    # --------------------------------------------------------
+    # SAVE
+    # --------------------------------------------------------
 
     try:
 
         db.commit()
 
-    except Exception:
+    except Exception as exc:
 
         db.rollback()
 
         raise HTTPException(
             status_code=500,
             detail="Unable to update cart",
-        )
+        ) from exc
 
     # --------------------------------------------------------
-    # Return updated cart
+    # RETURN UPDATED CART
     # --------------------------------------------------------
 
     return build_cart_response(
@@ -401,12 +425,12 @@ def update_cart(
 )
 def remove_from_cart(
     cart_data: CartRemoveRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user_object),
     db: Session = Depends(get_db),
 ):
 
     # --------------------------------------------------------
-    # Find cart item
+    # FIND CART ITEM
     # --------------------------------------------------------
 
     cart_item = (
@@ -418,33 +442,37 @@ def remove_from_cart(
         .first()
     )
 
-    if not cart_item:
+    if cart_item is None:
         raise HTTPException(
             status_code=404,
             detail="Cart item not found",
         )
 
     # --------------------------------------------------------
-    # Delete
+    # DELETE CART ITEM
     # --------------------------------------------------------
 
     db.delete(cart_item)
+
+    # --------------------------------------------------------
+    # SAVE
+    # --------------------------------------------------------
 
     try:
 
         db.commit()
 
-    except Exception:
+    except Exception as exc:
 
         db.rollback()
 
         raise HTTPException(
             status_code=500,
             detail="Unable to remove cart item",
-        )
+        ) from exc
 
     # --------------------------------------------------------
-    # Return updated cart
+    # RETURN UPDATED CART
     # --------------------------------------------------------
 
     return build_cart_response(
@@ -463,7 +491,7 @@ def remove_from_cart(
     response_model=CartResponse,
 )
 def get_cart(
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user_object),
     db: Session = Depends(get_db),
 ):
 
@@ -471,3 +499,4 @@ def get_cart(
         current_user.id,
         db,
     )
+

@@ -100,6 +100,16 @@ class User(Base):
         cascade="all, delete-orphan",
     )
 
+    # --------------------------------------------------------
+    # Reviews relationship
+    # --------------------------------------------------------
+
+    reviews = relationship(
+        "Review",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+
 # ============================================================
 # PRODUCT
 # ============================================================
@@ -146,6 +156,18 @@ class Product(Base):
         nullable=False,
     )
 
+    average_rating = Column(
+        DECIMAL(3, 2),
+        default=0,
+        nullable=False,
+    )
+
+    total_reviews = Column(
+        Integer,
+        default=0,
+        nullable=False,
+    )
+
     images = Column(
         JSON,
         nullable=True,
@@ -168,6 +190,16 @@ class Product(Base):
     order_items = relationship(
         "OrderItem",
         back_populates="product",
+    )
+
+    # --------------------------------------------------------
+    # Reviews relationship
+    # --------------------------------------------------------
+
+    reviews = relationship(
+        "Review",
+        back_populates="product",
+        cascade="all, delete-orphan",
     )
 
 
@@ -552,3 +584,80 @@ class ReturnRequest(Base):
         "User",
         back_populates="return_requests",
     )
+
+# ============================================================
+# REVIEW
+# ============================================================
+
+class Review(Base):
+    __tablename__ = "reviews"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True,
+        autoincrement=True,
+    )
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=False,
+        index=True,
+    )
+
+    product_id = Column(
+        Integer,
+        ForeignKey("products.id"),
+        nullable=False,
+        index=True,
+    )
+
+    rating = Column(
+        Integer,
+        nullable=False,
+    )
+
+    comment = Column(
+        Text,
+        nullable=True,
+    )
+
+    status = Column(
+        String(20),
+        default="approved",
+        nullable=False,
+    )
+
+    created_at = Column(
+        DateTime,
+        default=datetime.utcnow,
+        nullable=False,
+    )
+
+    # --------------------------------------------------------
+    # Relationships
+    # --------------------------------------------------------
+
+    user = relationship(
+        "User",
+        back_populates="reviews",
+    )
+
+    product = relationship(
+        "Product",
+        back_populates="reviews",
+    )
+
+    # --------------------------------------------------------
+    # Constraints
+    # --------------------------------------------------------
+
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "product_id",
+            name="unique_user_product_review",
+        ),
+    )
+

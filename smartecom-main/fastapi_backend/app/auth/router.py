@@ -35,7 +35,7 @@ from app.auth.security import (
 )
 
 from app.auth.roles import UserRole
-from app.auth.router import require_role
+
 
 from app.core.auth0 import oauth
 
