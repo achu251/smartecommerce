@@ -57,6 +57,7 @@ app.add_middleware(
 # ============================================================
 
 from app.notifications.router import router as notification_router
+from app.recommendations.router import router as recommendation_router
 
 app.include_router(auth_router)
 app.include_router(product_router)
@@ -65,6 +66,7 @@ app.include_router(order_router)
 app.include_router(notification_router)
 app.include_router(admin_router)
 app.include_router(review_router)
+app.include_router(recommendation_router)
 
 # ============================================================
 # Root

@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { api } from "./api";
 import "./ProductDetailsModal.css";
+import RecommendationsWidget from "./RecommendationsWidget";
 
-function ProductDetailsModal({ product, onClose }) {
+function ProductDetailsModal({ product, onClose, onProductSelect }) {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [rating, setRating] = useState(0);
@@ -151,6 +152,13 @@ function ProductDetailsModal({ product, onClose }) {
               </button>
             </form>
           </div>
+        </div>
+        <div className="similar-products-section" style={{ padding: '0 1.5rem 1.5rem' }}>
+          <RecommendationsWidget 
+            title="Similar Products" 
+            fetchProducts={() => api.getSimilarProducts(product.id)} 
+            onProductClick={(p) => { if(onProductSelect) onProductSelect(p); }} 
+          />
         </div>
       </div>
     </div>

@@ -442,4 +442,31 @@ export const api = {
 
     return data;
   },
+
+  // ============================================================
+  // RECOMMENDATIONS
+  // ============================================================
+
+  getTrendingProducts: async () => {
+    const response = await fetch(`${API_URL}/products/trending`);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Unable to load trending products");
+    return data;
+  },
+
+  getSimilarProducts: async (productId) => {
+    const response = await fetch(`${API_URL}/products/${productId}/similar`);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Unable to load similar products");
+    return data;
+  },
+
+  getRecommendations: async (userId, token) => {
+    const response = await fetch(`${API_URL}/recommendations/${userId}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Unable to load recommendations");
+    return data;
+  },
 };

@@ -117,6 +117,53 @@ def get_products_by_category(
 
 
 # ============================================================
+# GET TRENDING PRODUCTS
+# ============================================================
+
+@router.get(
+    "/trending",
+    response_model=list[ProductResponse],
+)
+def get_trending_products(
+    db: Session = Depends(get_db),
+):
+    products = (
+        db.query(Product)
+        .order_by(Product.popularity.desc(), Product.average_rating.desc())
+        .limit(10)
+        .all()
+    )
+    return products
+
+
+# ============================================================
+# GET SIMILAR PRODUCTS
+# ============================================================
+
+@router.get(
+    "/{product_id}/similar",
+    response_model=list[ProductResponse],
+)
+def get_similar_products(
+    product_id: int,
+    db: Session = Depends(get_db),
+):
+    product = db.query(Product).filter(Product.id == product_id).first()
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    similar_products = (
+        db.query(Product)
+        .filter(Product.category == product.category)
+        .filter(Product.id != product_id)
+        .order_by(Product.popularity.desc())
+        .limit(5)
+        .all()
+    )
+    return similar_products
+
+
+# ============================================================
 # GET PRODUCT BY ID
 # ============================================================
 

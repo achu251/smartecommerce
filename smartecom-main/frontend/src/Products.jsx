@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import ProductDetailsModal from "./ProductDetailsModal";
+import RecommendationsWidget from "./RecommendationsWidget";
 
 function Products() {
   const [products, setProducts] = useState([]);
@@ -10,6 +11,7 @@ function Products() {
   const [category, setCategory] = useState("All");
   const [addingId, setAddingId] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [user, setUser] = useState(null);
 
   useEffect(() => {
     const loadProducts = async () => {
@@ -20,6 +22,13 @@ function Products() {
           setMessage("Please login first.");
           setLoading(false);
           return;
+        }
+
+        try {
+          const userData = await api.getMe(token);
+          setUser(userData);
+        } catch (e) {
+          console.error("Failed to fetch user", e);
         }
 
         const data = await api.getProducts(token);
@@ -150,6 +159,20 @@ function Products() {
         </div>
 
       </div>
+      
+      {user ? (
+        <RecommendationsWidget 
+          title="Recommended For You" 
+          fetchProducts={() => api.getRecommendations(user.id, localStorage.getItem("access_token"))} 
+          onProductClick={(p) => setSelectedProduct(p)} 
+        />
+      ) : (
+        <RecommendationsWidget 
+          title="Trending Products" 
+          fetchProducts={() => api.getTrendingProducts()} 
+          onProductClick={(p) => setSelectedProduct(p)} 
+        />
+      )}
 
       {/* ================= SEARCH + FILTER ================= */}
 
@@ -360,6 +383,7 @@ function Products() {
         <ProductDetailsModal 
           product={selectedProduct} 
           onClose={() => setSelectedProduct(null)} 
+          onProductSelect={setSelectedProduct}
         />
       )}
 
